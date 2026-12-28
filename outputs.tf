@@ -38,16 +38,6 @@ output "downtime_alarm_arn" {
   value       = aws_cloudwatch_metric_alarm.website_down.arn
 }
 
-output "recovery_alarm_name" {
-  description = "Name of the CloudWatch alarm for website recovery (if enabled)"
-  value       = var.enable_recovery_notifications ? aws_cloudwatch_metric_alarm.website_recovery[0].alarm_name : null
-}
-
-output "recovery_alarm_arn" {
-  description = "ARN of the CloudWatch alarm for website recovery (if enabled)"
-  value       = var.enable_recovery_notifications ? aws_cloudwatch_metric_alarm.website_recovery[0].arn : null
-}
-
 output "dashboard_name" {
   description = "Name of the CloudWatch dashboard"
   value       = aws_cloudwatch_dashboard.uptime_monitoring.dashboard_name
@@ -104,7 +94,7 @@ output "subscription_confirmation_required" {
 
 output "estimated_monthly_cost" {
   description = "Estimated monthly cost for the monitoring resources (USD)"
-  value       = {
+  value = {
     route53_health_check = "$0.50 per health check"
     cloudwatch_alarms    = "$0.10 per alarm per month"
     sns_notifications    = "$0.50 per 1M requests (typically under $0.01/month)"
