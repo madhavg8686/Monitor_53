@@ -69,7 +69,6 @@ The system:
 | Amazon Route 53 Health Check | Monitors endpoint availability |
 | Amazon SNS | Sends notifications |
 | Amazon CloudWatch | Monitoring and alarm integration |
-| AWS IAM | Controls service permissions |
 
 ---
 
@@ -148,100 +147,26 @@ Action: Investigate application availability.
 
 ---
 
-# Project Setup
+# Setup
 
-## Prerequisites
+Needs Terraform 1.3 or later and AWS credentials (`aws configure`, `AWS_PROFILE` or environment variables).
 
-- AWS Account
-- HTTP/HTTPS endpoint to monitor
-- AWS Console or AWS CLI
-- Email address for SNS notifications
-- Terraform, if deploying through Infrastructure as Code
-
----
-
-## 1. Create an SNS Topic
-
-Navigate to:
-
-```text
-AWS Console
-    -> Amazon SNS
-    -> Topics
-    -> Create Topic
+```bash
+terraform init
+terraform apply -var website_url=https://example.com -var admin_email=you@example.com
 ```
 
-Create a topic such as:
+Then confirm the subscription email from Amazon SNS. No alerts arrive until you do.
 
-```text
-application-monitoring-alerts
-```
+| Variable | Default | Purpose |
+|---|---|---|
+| `admin_email` | required | Address that receives alerts |
+| `website_url` | `https://example.com` | Endpoint to monitor |
+| `health_check_interval` | `30` | Seconds between checks (10 or 30) |
+| `failure_threshold` | `3` | Failed checks before the endpoint is unhealthy |
+| `enable_recovery_notifications` | `true` | Also email when the endpoint recovers |
 
----
-
-## 2. Subscribe to the Topic
-
-Create an email subscription:
-
-```text
-Protocol: Email
-Endpoint: your-email@example.com
-```
-
-Confirm the subscription using the email received from Amazon SNS.
-
----
-
-## 3. Create a Route 53 Health Check
-
-Navigate to:
-
-```text
-Route 53
-    -> Health Checks
-    -> Create Health Check
-```
-
-Example configuration:
-
-```text
-Type: Endpoint
-Protocol: HTTPS
-Domain: example.com
-Port: 443
-Path: /
-```
-
-Example monitoring configuration:
-
-```text
-Request Interval: 30 seconds
-Failure Threshold: 3
-```
-
-The failure threshold helps prevent a single temporary network failure from immediately generating an alert.
-
----
-
-## 4. Configure Monitoring
-
-Connect the health status to the monitoring and alerting workflow.
-
-```text
-Healthy
-   |
-   v
-Continue Monitoring
-
-
-Unhealthy
-   |
-   v
-Alarm Triggered
-   |
-   v
-SNS Notification
-```
+Remove everything with `terraform destroy`.
 
 ---
 
@@ -325,7 +250,7 @@ After restoring the application, verify that the health check returns to a healt
 
 # Security Considerations
 
-The project follows the principle of least privilege.
+Only CloudWatch in this AWS account can publish to the alert topic. The project creates no IAM roles.
 
 Recommended practices:
 
@@ -413,20 +338,10 @@ Possible remediation actions include restarting workloads, triggering deployment
 # Project Structure
 
 ```text
-route53-monitoring/
-|
-+-- terraform/
-|   +-- main.tf
-|   +-- variables.tf
-|   +-- outputs.tf
-|   +-- providers.tf
-|
-+-- diagrams/
-|   +-- architecture.png
-|
-+-- README.md
-|
-+-- .gitignore
+main.tf        Health check, alarm, SNS topic and dashboard
+variables.tf   Inputs
+outputs.tf     Resource IDs and useful commands
+version.tf     Terraform and provider versions
 ```
 
 ---
@@ -437,7 +352,6 @@ route53-monitoring/
 Amazon Route 53
 Amazon SNS
 Amazon CloudWatch
-AWS IAM
 Terraform
 ```
 
@@ -451,7 +365,7 @@ Through this project, I explored:
 - Application availability monitoring
 - SNS notification workflows
 - CloudWatch alarms
-- IAM permissions
+- SNS topic policies
 - Failure detection and alerting
 - Infrastructure as Code with Terraform
 - Serverless monitoring architectures
