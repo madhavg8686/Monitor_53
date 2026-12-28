@@ -5,7 +5,7 @@ resource "random_id" "suffix" {
 }
 
 locals {
-  domain_name = replace(replace(var.website_url, "https://", ""), "http://", "")
+  domain_name  = replace(replace(var.website_url, "https://", ""), "http://", "")
   clean_domain = split("/", local.domain_name)[0]
 
   is_https = startswith(var.website_url, "https://")
@@ -16,10 +16,9 @@ locals {
   topic_name        = "${var.topic_name}-${random_id.suffix.hex}"
 
   common_tags = merge(var.tags, {
-    Name        = "Website Uptime Monitoring"
-    Website     = var.website_url
-    ManagedBy   = "Terraform"
-    CreatedDate = timestamp()
+    Name      = "Website Uptime Monitoring"
+    Website   = var.website_url
+    ManagedBy = "Terraform"
   })
 }
 
@@ -53,7 +52,7 @@ resource "aws_sns_topic_policy" "uptime_alerts_policy" {
         Principal = {
           Service = "cloudwatch.amazonaws.com"
         }
-        Action = ["sns:Publish"]
+        Action   = ["sns:Publish"]
         Resource = aws_sns_topic.website_monitoring.arn
         Condition = {
           StringEquals = {
@@ -66,15 +65,15 @@ resource "aws_sns_topic_policy" "uptime_alerts_policy" {
 }
 
 resource "aws_route53_health_check" "website_health" {
-  fqdn                            = local.clean_domain
-  port                            = local.port
-  type                            = local.protocol
-  resource_path                   = "/"
-  failure_threshold               = var.failure_threshold
-  request_interval                = var.health_check_interval
-  enable_sni                      = true
-  measure_latency                 = true
-  invert_healthcheck              = false
+  fqdn               = local.clean_domain
+  port               = local.port
+  type               = local.protocol
+  resource_path      = "/"
+  failure_threshold  = var.failure_threshold
+  request_interval   = var.health_check_interval
+  enable_sni         = true
+  measure_latency    = true
+  invert_healthcheck = false
   # `insufficient_data_health_status` omitted for basic HTTP/HTTPS health checks
 
   tags = merge(local.common_tags, {
@@ -111,43 +110,6 @@ resource "aws_cloudwatch_metric_alarm" "website_down" {
   })
 
   depends_on = [aws_sns_topic_policy.uptime_alerts_policy]
-}
-
-resource "aws_cloudwatch_metric_alarm" "website_recovery" {
-  count                = var.enable_recovery_notifications ? 1 : 0
-  alarm_name           = "Website-Recovered-${local.health_check_name}"
-  comparison_operator  = "GreaterThanOrEqualToThreshold"
-  evaluation_periods   = 2
-  metric_name          = "HealthCheckStatus"
-  namespace            = "AWS/Route53"
-  period               = var.alarm_period
-  statistic            = "Minimum"
-  threshold            = 1
-  alarm_description    = "Notify when website ${var.website_url} has recovered and is healthy"
-  alarm_actions        = [aws_sns_topic.website_monitoring.arn]
-  treat_missing_data   = "missing"
-
-  dimensions = {
-    HealthCheckId = aws_route53_health_check.website_health.id
-  }
-
-  tags = merge(local.common_tags, {
-    ResourceType = "CloudWatch Alarm"
-    Description  = "Alarm for website recovery"
-    AlarmType    = "Website Recovery"
-  })
-
-  depends_on = [aws_sns_topic_policy.uptime_alerts_policy]
-}
-
-resource "aws_cloudwatch_log_group" "health_check_logs" {
-  name              = "/aws/route53/healthcheck/${aws_route53_health_check.website_health.id}"
-  retention_in_days = 14
-
-  tags = merge(local.common_tags, {
-    ResourceType = "CloudWatch Log Group"
-    Description  = "Logs for Route53 health checks"
-  })
 }
 
 resource "aws_cloudwatch_dashboard" "uptime_monitoring" {
@@ -195,5 +157,3 @@ resource "aws_cloudwatch_dashboard" "uptime_monitoring" {
   })
 
 }
-
-
